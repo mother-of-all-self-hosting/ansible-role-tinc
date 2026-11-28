@@ -43,6 +43,7 @@
               {{ tinc_container_network }}
           register: tinc_network_deletion_result
           changed_when: tinc_container_network in tinc_network_deletion_result.stdout
+          failed_when: tinc_network_deletion_result.rc != 0 and 'not found' not in tinc_network_deletion_result.stderr
 
     - name: Ensure tinc path does not exist
       ansible.builtin.file:
