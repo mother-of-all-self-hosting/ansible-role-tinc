@@ -39,10 +39,10 @@
     owner: "{{ tinc_uid }}"
     group: "{{ tinc_gid }}"
   with_items:
-    - {name: tinc.conf, mode: "0640"}
-    - {name: rsa_key.priv, mode: "0600"}
-    - {name: tinc-up, mode: "0755"}
-    - {name: tinc-down, mode: "0755"}
+    - { name: tinc.conf, mode: "0640" }
+    - { name: rsa_key.priv, mode: "0600" }
+    - { name: tinc-up, mode: "0755" }
+    - { name: tinc-down, mode: "0755" }
   register: tinc_config_files_result
 
 - name: Ensure tinc host files installed
