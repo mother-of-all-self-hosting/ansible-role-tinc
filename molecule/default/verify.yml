@@ -15,16 +15,16 @@
     # here rather than read back out of the inventory, so that a verify run
     # compares the running container against something stated, not against
     # whatever the scenario happens to say at the time.
-    tinc_expected_uid: 1717
-    tinc_expected_gid: 1717
-    tinc_expected_timezone: Asia/Tokyo
-    tinc_expected_tcp_host_port: "50655"
-    tinc_expected_udp_host_port: "51655"
-    tinc_expected_address: 10.255.0.1
-    tinc_expected_interface_address: "{{ tinc_expected_address }}/24"
-    tinc_expected_route: 10.255.2.0/24
-    tinc_expected_connect_to: [peer]
-    tinc_expected_host_files: [molecule, nat, peer]
+    tinc_verify_uid: 1717
+    tinc_verify_gid: 1717
+    tinc_verify_timezone: Asia/Tokyo
+    tinc_verify_tcp_host_port: "50655"
+    tinc_verify_udp_host_port: "51655"
+    tinc_verify_address: 10.255.0.1
+    tinc_verify_interface_address: "{{ tinc_verify_address }}/24"
+    tinc_verify_route: 10.255.2.0/24
+    tinc_verify_connect_to: [peer]
+    tinc_verify_host_files: [molecule, nat, peer]
 
     tinc_verify_units:
       - tinc.service
@@ -175,19 +175,19 @@
         - name: Assert that the TCP and UDP ports are published on the configured host ports
           ansible.builtin.assert:
             that:
-              - tinc_container.HostConfig.PortBindings['655/tcp'][0].HostPort == tinc_expected_tcp_host_port
-              - tinc_container.HostConfig.PortBindings['655/udp'][0].HostPort == tinc_expected_udp_host_port
+              - tinc_container.HostConfig.PortBindings['655/tcp'][0].HostPort == tinc_verify_tcp_host_port
+              - tinc_container.HostConfig.PortBindings['655/udp'][0].HostPort == tinc_verify_udp_host_port
             fail_msg: "The container publishes {{ tinc_container.HostConfig.PortBindings }}"
             success_msg: >-
-              The container publishes 655/tcp on {{ tinc_expected_tcp_host_port }}
-              and 655/udp on {{ tinc_expected_udp_host_port }}
+              The container publishes 655/tcp on {{ tinc_verify_tcp_host_port }}
+              and 655/udp on {{ tinc_verify_udp_host_port }}
 
         - name: Assert that the role's timezone reached the container environment
           ansible.builtin.assert:
             that:
-              - ('TZ=' ~ tinc_expected_timezone) in tinc_container.Config.Env
-            fail_msg: "templates/env.j2 did not put TZ={{ tinc_expected_timezone }} on the container"
-            success_msg: "The container environment carries TZ={{ tinc_expected_timezone }}"
+              - ('TZ=' ~ tinc_verify_timezone) in tinc_container.Config.Env
+            fail_msg: "templates/env.j2 did not put TZ={{ tinc_verify_timezone }} on the container"
+            success_msg: "The container environment carries TZ={{ tinc_verify_timezone }}"
 
         - name: Assert that the container image is the pinned version
           ansible.builtin.assert:
@@ -222,14 +222,14 @@
         - name: Assert the rendered configuration files are owned by the role's uid and gid
           ansible.builtin.assert:
             that:
-              - tinc_config_files.results | map(attribute='stat.uid') | unique | list == [tinc_expected_uid]
-              - tinc_config_files.results | map(attribute='stat.gid') | unique | list == [tinc_expected_gid]
+              - tinc_config_files.results | map(attribute='stat.uid') | unique | list == [tinc_verify_uid]
+              - tinc_config_files.results | map(attribute='stat.gid') | unique | list == [tinc_verify_gid]
               - tinc_config_files.results | map(attribute='stat.mode') | list == tinc_config_files.results | map(attribute='item.mode') | list
             fail_msg: >-
               The configuration files are owned by
               {{ tinc_config_files.results | map(attribute='stat.uid') | list }}:{{ tinc_config_files.results | map(attribute='stat.gid') | list }}
               with modes {{ tinc_config_files.results | map(attribute='stat.mode') | list }}
-            success_msg: "The configuration files are owned by {{ tinc_expected_uid }}:{{ tinc_expected_gid }} with the expected modes"
+            success_msg: "The configuration files are owned by {{ tinc_verify_uid }}:{{ tinc_verify_gid }} with the expected modes"
 
         - name: List the host files
           ansible.builtin.find:
@@ -240,9 +240,9 @@
         # prepare.yml left the host file of a node which is not in `tinc_hosts` behind.
         - name: Assert there is a host file for every listed node, and for no other
           ansible.builtin.assert:
-            that: tinc_host_files.files | map(attribute='path') | map('basename') | sort == tinc_expected_host_files
+            that: tinc_host_files.files | map(attribute='path') | map('basename') | sort == tinc_verify_host_files
             fail_msg: "The hosts directory holds {{ tinc_host_files.files | map(attribute='path') | map('basename') | sort }}"
-            success_msg: "The hosts directory holds {{ tinc_expected_host_files | join(', ') }}"
+            success_msg: "The hosts directory holds {{ tinc_verify_host_files | join(', ') }}"
 
         - name: Read the rendered tinc.conf
           ansible.builtin.slurp:
@@ -253,9 +253,9 @@
         # has none, and the node must not connect to itself.
         - name: Assert the node connects to the nodes with addresses
           ansible.builtin.assert:
-            that: (tinc_conf.content | b64decode | regex_findall('(?m)^ConnectTo = (\S+)$')) == tinc_expected_connect_to
+            that: (tinc_conf.content | b64decode | regex_findall('(?m)^ConnectTo = (\S+)$')) == tinc_verify_connect_to
             fail_msg: "tinc.conf holds {{ tinc_conf.content | b64decode }}"
-            success_msg: "tinc.conf connects to {{ tinc_expected_connect_to | join(', ') }}"
+            success_msg: "tinc.conf connects to {{ tinc_verify_connect_to | join(', ') }}"
 
         # ------------------------------------------------------------------
         # What tincd inside the container actually did
@@ -288,12 +288,12 @@
         - name: Assert tinc-up gave the interface its address and route
           ansible.builtin.assert:
             that:
-              - "'inet ' ~ tinc_expected_interface_address ~ ' ' in tinc_interface.results[0].stdout"
-              - tinc_interface.results[1].stdout is search('^' ~ tinc_expected_route ~ ' ', multiline=True)
+              - "'inet ' ~ tinc_verify_interface_address ~ ' ' in tinc_interface.results[0].stdout"
+              - tinc_interface.results[1].stdout is search('^' ~ tinc_verify_route ~ ' ', multiline=True)
             fail_msg: >-
               The interface has the addresses {{ tinc_interface.results[0].stdout }}
               and the routes {{ tinc_interface.results[1].stdout }}
-            success_msg: "The interface has {{ tinc_expected_interface_address }} and a route to {{ tinc_expected_route }}"
+            success_msg: "The interface has {{ tinc_verify_interface_address }} and a route to {{ tinc_verify_route }}"
 
         - name: Retrieve the tinc systemd service log
           ansible.builtin.command:
@@ -388,7 +388,7 @@
           loop:
             - {container: "{{ tinc_defaults.tinc_identifier }}", address: "{{ tinc_molecule_peer_address }}"}
             - {container: "{{ tinc_defaults.tinc_identifier }}", address: "{{ tinc_molecule_peer_lan_address }}"}
-            - {container: "{{ tinc_molecule_peer_name }}", address: "{{ tinc_expected_address }}"}
+            - {container: "{{ tinc_molecule_peer_name }}", address: "{{ tinc_verify_address }}"}
           loop_control:
             label: "{{ item.container }} -> {{ item.address }}"
 
