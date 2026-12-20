@@ -278,9 +278,9 @@
         - name: Show the VPN interface's addresses and routes inside the container
           ansible.builtin.command:
             cmd: docker exec {{ tinc_defaults.tinc_identifier }} ip {{ item }} show dev {{ tinc_defaults.tinc_identifier }}
-          register: tinc_interface
+          register: tinc_interface_details
           changed_when: false
-          until: tinc_interface.rc == 0
+          until: tinc_interface_details.rc == 0
           retries: 12
           delay: 5
           loop: [address, route]
@@ -288,11 +288,11 @@
         - name: Assert tinc-up gave the interface its address and route
           ansible.builtin.assert:
             that:
-              - "'inet ' ~ tinc_verify_interface_address ~ ' ' in tinc_interface.results[0].stdout"
-              - tinc_interface.results[1].stdout is search('^' ~ tinc_verify_route ~ ' ', multiline=True)
+              - "'inet ' ~ tinc_verify_interface_address ~ ' ' in tinc_interface_details.results[0].stdout"
+              - tinc_interface_details.results[1].stdout is search('^' ~ tinc_verify_route ~ ' ', multiline=True)
             fail_msg: >-
-              The interface has the addresses {{ tinc_interface.results[0].stdout }}
-              and the routes {{ tinc_interface.results[1].stdout }}
+              The interface has the addresses {{ tinc_interface_details.results[0].stdout }}
+              and the routes {{ tinc_interface_details.results[1].stdout }}
             success_msg: "The interface has {{ tinc_verify_interface_address }} and a route to {{ tinc_verify_route }}"
 
         - name: Retrieve the tinc systemd service log
