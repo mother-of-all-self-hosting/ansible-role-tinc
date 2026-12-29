@@ -62,6 +62,7 @@
         - "{{ tinc_config_path }}/rsa_key.priv"
         - "{{ tinc_config_path }}/tinc-up"
         - "{{ tinc_config_path }}/tinc-down"
+        - "{{ tinc_config_path }}/hosts"
         - "{{ devture_systemd_docker_base_systemd_path }}/{{ tinc_identifier }}.service"
 
 - name: Determine whether tinc container is stale
